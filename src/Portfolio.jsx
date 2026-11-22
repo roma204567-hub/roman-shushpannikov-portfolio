@@ -55,8 +55,9 @@ function SkillsIsland({ isOpen, setIsOpen }) {
 
   const canHover = () =>
     window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-  const closeOnPointerExit = () => {
-    if (canHover()) setIsOpen(false);
+  const openOnPointerEnter = () => {
+    if (!canHover()) return;
+    setIsOpen(true);
   };
 
   useEffect(() => {
@@ -85,11 +86,7 @@ function SkillsIsland({ isOpen, setIsOpen }) {
         type="button"
         aria-expanded={isOpen}
         aria-controls="skills-panel"
-        onPointerEnter={() => {
-          if (!canHover()) return;
-          setIsOpen(true);
-        }}
-        onPointerLeave={closeOnPointerExit}
+        onPointerEnter={openOnPointerEnter}
         onFocus={(event) => {
           if (skipFocusOpenRef.current) {
             skipFocusOpenRef.current = false;
@@ -98,7 +95,11 @@ function SkillsIsland({ isOpen, setIsOpen }) {
           if (event.target.matches(":focus-visible")) setIsOpen(true);
         }}
         onBlur={(event) => {
-          if (!panelRef.current?.contains(event.relatedTarget)) {
+          const pointerWithinPanel = panelRef.current?.matches(":hover");
+          if (
+            !panelRef.current?.contains(event.relatedTarget) &&
+            !pointerWithinPanel
+          ) {
             setIsOpen(false);
           }
         }}
@@ -119,7 +120,6 @@ function SkillsIsland({ isOpen, setIsOpen }) {
         role="region"
         aria-label="Навыки"
         aria-hidden={!isOpen}
-        onPointerLeave={closeOnPointerExit}
       >
         <div className="skl-content">
           {skillGroups.map(({ title, tools, suffix }) => (
@@ -346,10 +346,16 @@ function useTabIndicator(containerRef, activeId) {
     const measure = () => {
       const active = container.querySelector('[role="tab"][aria-selected="true"]');
       if (!active) return;
+      const right = container.clientWidth - active.offsetLeft - active.offsetWidth;
+      const bottom = container.clientHeight - active.offsetTop - active.offsetHeight;
       container.style.setProperty("--ind-x", `${active.offsetLeft}px`);
       container.style.setProperty("--ind-y", `${active.offsetTop}px`);
       container.style.setProperty("--ind-w", `${active.offsetWidth}px`);
       container.style.setProperty("--ind-h", `${active.offsetHeight}px`);
+      container.style.setProperty("--ind-clip-top", `${active.offsetTop}px`);
+      container.style.setProperty("--ind-clip-right", `${right}px`);
+      container.style.setProperty("--ind-clip-bottom", `${bottom}px`);
+      container.style.setProperty("--ind-clip-left", `${active.offsetLeft}px`);
     };
 
     measure();
@@ -383,26 +389,85 @@ function Gallery({ kind, count, label, children }) {
 }
 
 function updateCardPointer(event) {
-  if (event.pointerType === "touch") return;
+  if (event.pointerType === "touch" || !hasFinePointer()) return;
 
   const { currentTarget } = event;
   const bounds = currentTarget.getBoundingClientRect();
   const x = (event.clientX - bounds.left) / bounds.width;
   const y = (event.clientY - bounds.top) / bounds.height;
-  const horizontalTilt = (Math.min(1, Math.max(0, x)) - 0.5) * 2;
-  const verticalTilt = (Math.min(1, Math.max(0, y)) - 0.5) * -2;
 
   currentTarget.style.setProperty("--pointer-x", `${x * 100}%`);
   currentTarget.style.setProperty("--pointer-y", `${y * 100}%`);
-  currentTarget.style.setProperty("--tilt-x", `${horizontalTilt * 1.2}deg`);
-  currentTarget.style.setProperty("--tilt-y", `${verticalTilt * 1.2}deg`);
 }
 
 function resetCardPointer(event) {
   event.currentTarget.style.removeProperty("--pointer-x");
   event.currentTarget.style.removeProperty("--pointer-y");
-  event.currentTarget.style.removeProperty("--tilt-x");
-  event.currentTarget.style.removeProperty("--tilt-y");
+}
+
+function hasFinePointer() {
+  return (
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
+function setPointerTranslate(event, element, maxX, maxY, direction = 1) {
+  if (
+    event.pointerType === "touch" ||
+    !hasFinePointer() ||
+    !element
+  ) return;
+
+  const bounds = event.currentTarget.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) return;
+
+  const x = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2;
+  const y = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2;
+  element.style.translate = `${x * maxX * direction}px ${y * maxY * direction}px`;
+}
+
+function updatePortraitPointer(event) {
+  setPointerTranslate(
+    event,
+    event.currentTarget.querySelector(".portrait-art"),
+    7,
+    7,
+    -1,
+  );
+}
+
+function updateMagneticPointer(event) {
+  setPointerTranslate(event, event.currentTarget, 6, 5);
+}
+
+function resetPointerTranslate(event, selector) {
+  const element = selector
+    ? event.currentTarget.querySelector(selector)
+    : event.currentTarget;
+  element?.style.removeProperty("translate");
+}
+
+function updateMediaImagePointer(event) {
+  if (event.pointerType === "touch" || !hasFinePointer()) return;
+
+  const thumb = event.currentTarget.querySelector(".media-thumb");
+  const image =
+    thumb?.querySelector(".stack-layer.layer-0") ?? thumb?.querySelector("img");
+  if (!thumb || !image) return;
+
+  const bounds = thumb.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) return;
+  const x = Math.min(1, Math.max(0, (event.clientX - bounds.left) / bounds.width)) - 0.5;
+  const y = Math.min(1, Math.max(0, (event.clientY - bounds.top) / bounds.height)) - 0.5;
+  image.style.translate = `${-x * 8}px ${-y * 6}px`;
+}
+
+function resetMediaImagePointer(event) {
+  const thumb = event.currentTarget.querySelector(".media-thumb");
+  const image =
+    thumb?.querySelector(".stack-layer.layer-0") ?? thumb?.querySelector("img");
+  image?.style.removeProperty("translate");
 }
 
 function handleTabKeyDown(event, _vertical, onSelect) {
@@ -451,13 +516,51 @@ function trapDialogFocus(event, dialog) {
   }
 }
 
+const OVERLAY_EXIT_MS = 180;
+
+function useExitPresence(isOpen) {
+  const [isPresent, setIsPresent] = useState(isOpen);
+
+  useEffect(() => {
+    if (isOpen) {
+      setIsPresent(true);
+      return undefined;
+    }
+    if (!isPresent) return undefined;
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const timer = window.setTimeout(
+      () => setIsPresent(false),
+      reducedMotion ? 1 : OVERLAY_EXIT_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [isOpen, isPresent]);
+
+  return {
+    isPresent: isOpen || isPresent,
+    isClosing: !isOpen && isPresent,
+  };
+}
+
 function VideoProject({ project }) {
   const [selectedVideo, setSelectedVideo] = useState(0);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
+  const {
+    isPresent: isViewerPresent,
+    isClosing: isViewerClosing,
+  } = useExitPresence(isViewerOpen);
   const viewerRef = useRef(null);
   const openerRef = useRef(null);
   const projectVideos = project.videos;
   const video = projectVideos[selectedVideo];
+
+  const closeViewer = () => {
+    viewerRef.current?.querySelector("video")?.pause();
+    openerRef.current?.focus({ preventScroll: true });
+    setIsViewerOpen(false);
+  };
 
   const selectVideo = (direction) => {
     setSelectedVideo(
@@ -467,13 +570,28 @@ function VideoProject({ project }) {
   };
 
   useEffect(() => {
-    if (!isViewerOpen) return undefined;
+    if (!isViewerPresent) return undefined;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      if (!viewerRef.current?.isConnected) {
+        openerRef.current?.focus({ preventScroll: true });
+      }
+    };
+  }, [isViewerPresent]);
+
+  useEffect(() => {
+    if (!isViewerOpen || !isViewerPresent) return undefined;
+
+    viewerRef.current?.querySelector("video")?.play().catch(() => {});
     const handleKeyDown = (event) => {
       trapDialogFocus(event, viewerRef.current);
-      if (event.key === "Escape") setIsViewerOpen(false);
+      if (event.key === "Escape") {
+        closeViewer();
+        return;
+      }
       if (event.target instanceof HTMLVideoElement) return;
       if (event.key === "ArrowLeft") selectVideo(-1);
       if (event.key === "ArrowRight") selectVideo(1);
@@ -481,11 +599,9 @@ function VideoProject({ project }) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
-      if (!viewerRef.current?.isConnected) openerRef.current?.focus();
     };
-  }, [isViewerOpen, projectVideos.length]);
+  }, [isViewerOpen, isViewerPresent, projectVideos.length]);
 
   return (
     <article className="video-project">
@@ -499,8 +615,9 @@ function VideoProject({ project }) {
             className="media-card"
             type="button"
             key={item.id}
-            style={{ "--i": index }}
             aria-label={`Открыть ${item.title}, длительность ${item.duration}`}
+            onPointerMove={updateMediaImagePointer}
+            onPointerLeave={resetMediaImagePointer}
             onClick={(event) => {
               openerRef.current = event.currentTarget;
               setSelectedVideo(index);
@@ -526,24 +643,26 @@ function VideoProject({ project }) {
         ))}
       </Gallery>
 
-      {isViewerOpen &&
+      {isViewerPresent &&
         createPortal(
           <div
             ref={viewerRef}
-            className="image-lightbox media-viewer"
+            className={`image-lightbox media-viewer${isViewerClosing ? " is-closing" : ""}`}
             role="dialog"
-            aria-modal="true"
+            aria-modal={isViewerOpen}
+            aria-hidden={isViewerClosing}
+            inert={isViewerClosing}
             aria-label={`Просмотр видео: ${video.title}`}
             onClick={(event) => {
               if (event.target === event.currentTarget)
-                setIsViewerOpen(false);
+                closeViewer();
             }}
           >
             <button
               className="lightbox-close"
               type="button"
               autoFocus
-              onClick={() => setIsViewerOpen(false)}
+              onClick={closeViewer}
             >
               Закрыть
             </button>
@@ -594,10 +713,19 @@ function ImageProject({ design }) {
   const { title, images, isCarousel = false, carouselName } = design;
   const [selectedImage, setSelectedImage] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const {
+    isPresent: isLightboxPresent,
+    isClosing: isLightboxClosing,
+  } = useExitPresence(isLightboxOpen);
   const touchStart = useRef(null);
   const viewerRef = useRef(null);
   const openerRef = useRef(null);
   const image = images[selectedImage];
+
+  const closeLightbox = () => {
+    openerRef.current?.focus({ preventScroll: true });
+    setIsLightboxOpen(false);
+  };
 
   const selectImage = (direction) => {
     setSelectedImage(
@@ -618,22 +746,34 @@ function ImageProject({ design }) {
   };
 
   useEffect(() => {
-    if (!isLightboxOpen) return undefined;
+    if (!isLightboxPresent) return undefined;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      if (!viewerRef.current?.isConnected) {
+        openerRef.current?.focus({ preventScroll: true });
+      }
+    };
+  }, [isLightboxPresent]);
+
+  useEffect(() => {
+    if (!isLightboxOpen) return undefined;
+
     const handleKeyDown = (event) => {
       trapDialogFocus(event, viewerRef.current);
-      if (event.key === "Escape") setIsLightboxOpen(false);
+      if (event.key === "Escape") {
+        closeLightbox();
+        return;
+      }
       if (event.key === "ArrowLeft") selectImage(-1);
       if (event.key === "ArrowRight") selectImage(1);
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
-      if (!viewerRef.current?.isConnected) openerRef.current?.focus();
     };
   }, [isLightboxOpen, images.length]);
 
@@ -659,7 +799,8 @@ function ImageProject({ design }) {
               className="media-card"
               type="button"
               key={item.src}
-              style={{ "--i": index }}
+              onPointerMove={updateMediaImagePointer}
+              onPointerLeave={resetMediaImagePointer}
               aria-label={
                 isCarousel
                   ? `Открыть ${carouselName}, ${images.length} слайдов`
@@ -709,24 +850,26 @@ function ImageProject({ design }) {
         })}
       </Gallery>
 
-      {isLightboxOpen &&
+      {isLightboxPresent &&
         createPortal(
           <div
             ref={viewerRef}
-            className="image-lightbox"
+            className={`image-lightbox${isLightboxClosing ? " is-closing" : ""}`}
             role="dialog"
-            aria-modal="true"
+            aria-modal={isLightboxOpen}
+            aria-hidden={isLightboxClosing}
+            inert={isLightboxClosing}
             aria-label={`Просмотр изображений: ${title}`}
             onClick={(event) => {
               if (event.target === event.currentTarget)
-                setIsLightboxOpen(false);
+                closeLightbox();
             }}
           >
             <button
               className="lightbox-close"
               type="button"
               autoFocus
-              onClick={() => setIsLightboxOpen(false)}
+              onClick={closeLightbox}
             >
               Закрыть
             </button>
@@ -771,24 +914,45 @@ function ImageProject({ design }) {
 
 function WebsiteProject({ website }) {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const {
+    isPresent: isPreviewPresent,
+    isClosing: isPreviewClosing,
+  } = useExitPresence(isPreviewOpen);
   const viewerRef = useRef(null);
   const openerRef = useRef(null);
+
+  const closePreview = () => {
+    openerRef.current?.focus({ preventScroll: true });
+    setIsPreviewOpen(false);
+  };
+
+  useEffect(() => {
+    if (!isPreviewPresent) return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      if (!viewerRef.current?.isConnected) {
+        openerRef.current?.focus({ preventScroll: true });
+      }
+    };
+  }, [isPreviewPresent]);
 
   useEffect(() => {
     if (!isPreviewOpen) return undefined;
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     const handleKeyDown = (event) => {
       trapDialogFocus(event, viewerRef.current);
-      if (event.key === "Escape") setIsPreviewOpen(false);
+      if (event.key === "Escape") {
+        closePreview();
+        return;
+      }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
-      if (!viewerRef.current?.isConnected) openerRef.current?.focus();
     };
   }, [isPreviewOpen]);
 
@@ -799,9 +963,10 @@ function WebsiteProject({ website }) {
           <button
             className="media-card website-card"
             type="button"
-            style={{ "--i": 0 }}
             aria-label={`Открыть предпросмотр: ${website.name}`}
             aria-describedby="website-description-alie-katera"
+            onPointerMove={updateMediaImagePointer}
+            onPointerLeave={resetMediaImagePointer}
             onClick={(event) => {
               openerRef.current = event.currentTarget;
               setIsPreviewOpen(true);
@@ -841,23 +1006,25 @@ function WebsiteProject({ website }) {
         </div>
       </Gallery>
 
-      {isPreviewOpen &&
+      {isPreviewPresent &&
         createPortal(
           <div
             ref={viewerRef}
-            className="image-lightbox website-lightbox"
+            className={`image-lightbox website-lightbox${isPreviewClosing ? " is-closing" : ""}`}
             role="dialog"
-            aria-modal="true"
+            aria-modal={isPreviewOpen}
+            aria-hidden={isPreviewClosing}
+            inert={isPreviewClosing}
             aria-label={`Предпросмотр: ${website.name}`}
             onClick={(event) => {
-              if (event.target === event.currentTarget) setIsPreviewOpen(false);
+              if (event.target === event.currentTarget) closePreview();
             }}
           >
             <button
               className="lightbox-close"
               type="button"
               autoFocus
-              onClick={() => setIsPreviewOpen(false)}
+              onClick={closePreview}
             >
               Закрыть
             </button>
@@ -912,6 +1079,11 @@ function App() {
       <header
         className={`site-island${islandReady ? " is-ready" : ""}${isProjectsOpen ? " is-collapsed" : ""}${isSkillsOpen ? " is-skills-open" : ""}`}
         ref={islandRef}
+        onPointerLeave={() => {
+          if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+            setIsSkillsOpen(false);
+          }
+        }}
       >
         <div className="island-full">
           <a
@@ -979,6 +1151,8 @@ function App() {
               className="hero-portfolio-link"
               href="#projects"
               aria-controls="projects"
+              onPointerMove={updateMagneticPointer}
+              onPointerLeave={(event) => resetPointerTranslate(event)}
               onClick={(event) => {
                 event.preventDefault();
                 setIsSkillsOpen(false);
@@ -989,7 +1163,13 @@ function App() {
               <span aria-hidden="true">↓</span>
             </a>
           </div>
-          <figure className="hero-portrait">
+          <figure
+            className="hero-portrait"
+            onPointerMove={updatePortraitPointer}
+            onPointerLeave={(event) =>
+              resetPointerTranslate(event, ".portrait-art")
+            }
+          >
             <div className="portrait-art">
               <img
                 src="/images/portrait-cutout.webp"
@@ -1006,8 +1186,8 @@ function App() {
           id="projects"
           inert={!isProjectsOpen}
         >
-          <div className="portfolio-heading" data-reveal>
-            <h2>Проекты и опыт</h2>
+          <div className="portfolio-heading">
+            <h2 data-reveal data-reveal-text>Проекты и опыт</h2>
           </div>
 
           <div
@@ -1044,7 +1224,6 @@ function App() {
 
           <div
             className="project-content"
-            data-reveal
             id="project-content"
             role="tabpanel"
             aria-labelledby={`${project.id}-project-tab`}
