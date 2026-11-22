@@ -62,8 +62,9 @@ button { font: inherit; }
 
 /* ---------- header: островок ---------- */
 .site-island {
-  position: fixed; z-index: 20; top: 14px; left: 50%;
-  width: var(--w-full, 400px); height: 54px; max-width: calc(100vw - 20px);
+  position: fixed; z-index: 20; top: max(14px, env(safe-area-inset-top)); left: 50%;
+  width: var(--w-full, 400px); height: 54px;
+  max-width: calc(100vw - max(20px, env(safe-area-inset-left)) - max(20px, env(safe-area-inset-right)));
   overflow: hidden; border: 1px solid var(--line); border-radius: 27px;
   background: rgba(240, 240, 235, 0.78);
   backdrop-filter: blur(16px) saturate(1.2);
@@ -559,7 +560,8 @@ button { font: inherit; }
   background: var(--paper); color: var(--ink); animation: fade-in 0.3s ease;
 }
 .lightbox-close {
-  position: fixed; z-index: 1; top: 14px; right: 14px; min-height: 44px; padding: 0 18px;
+  position: fixed; z-index: 1; top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right)); min-height: 44px; padding: 0 18px;
   border: 1px solid var(--line); border-radius: 22px; background: rgba(255, 255, 255, 0.6);
   color: inherit; cursor: pointer; font: inherit; font-size: 14px;
   transition: background 0.2s, transform 0.2s;
@@ -636,14 +638,18 @@ button { font: inherit; }
     --island-bar-h: 50px;
     --skl-mobile-height: min(560px, calc(100dvh - 120px));
   }
-  .site-island { top: 10px; height: 50px; }
+  .site-island { top: max(10px, env(safe-area-inset-top)); height: 50px; }
   .site-island.is-collapsed { height: 44px; }
   .site-island.is-skills-open { height: calc(var(--skl-mobile-height) + 60px); }
   .skl-panel { height: var(--skl-mobile-height); }
   .island-full { gap: 2px; padding: 0 5px; }
   .island-name { padding: 0 8px 0 12px; font-size: 13px; }
   .island-cv { height: 36px; padding: 0 12px 0 14px; gap: 6px; font-size: 13px; }
-  .skl-content { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; }
+  .skl-content {
+    grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px;
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+    scrollbar-color: rgba(36, 39, 34, 0.28) transparent;
+  }
   .section-wrap { width: calc(100% - 36px); }
   .hero {
     min-height: auto; grid-template-columns: 1fr; align-content: start; gap: 8px;
@@ -683,7 +689,10 @@ button { font: inherit; }
   .media-tabs button { min-width: 0; gap: 6px; padding-inline: 9px; font-size: 13px; }
   .media-tab-label-full { display: none; }
   .media-tab-label-short { display: inline; }
-  .website-open-link { top: auto; bottom: 10px; left: 50%; transform: translateX(-50%); }
+  .website-open-link {
+    top: auto; bottom: max(10px, env(safe-area-inset-bottom));
+    left: 50%; transform: translateX(-50%);
+  }
   .website-open-link:hover { transform: translateX(-50%) translateY(-1px); }
   .website-viewer { width: calc(100vw - 20px); height: calc(100svh - 112px); }
 
@@ -692,6 +701,23 @@ button { font: inherit; }
   .lightbox-navigation { width: 44px; height: 44px; }
   .video-lightbox-viewer { gap: 8px; padding: 64px 10px 18px; }
   .video-lightbox-viewer video { max-width: 96vw; max-height: 72svh; }
+}
+
+/* В альбомной ориентации телефона главная секция использует короткий экран. */
+@media (max-width: 700px) and (orientation: landscape) and (max-height: 500px) {
+  :root { --header-h: 62px; }
+  .hero {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: center; gap: 16px; padding-top: calc(var(--header-h) + 8px);
+    padding-bottom: 8px;
+  }
+  .hero-copy { padding-block: 0; }
+  .hero h1 { font-size: clamp(32px, 5.8vw, 48px); }
+  .hero-role { margin-top: 12px; font-size: 9px; }
+  .hero-portfolio-link { min-height: 42px; gap: 10px; margin-top: 12px; font-size: 13px; }
+  .hero-portfolio-link span { width: 30px; height: 30px; }
+  .hero-portrait { width: min(100%, 220px); justify-self: center; }
+  .site-island.is-skills-open { height: min(calc(var(--skl-mobile-height) + 60px), calc(100dvh - 12px - env(safe-area-inset-top))); }
 }
 
 @media (max-width: 700px) and (max-height: 640px) {
