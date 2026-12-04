@@ -48,7 +48,12 @@ const skillGroups = [
   { title: "Веб", tools: ["Craftum"] },
 ];
 
-function SkillsIsland({ isOpen, setIsOpen, onOpen }) {
+function SkillsIsland({
+  isOpen,
+  setIsOpen,
+  onOpen,
+  suppressPointerEnterRef,
+}) {
   const triggerRef = useRef(null);
   const panelRef = useRef(null);
   const skipFocusOpenRef = useRef(false);
@@ -59,8 +64,18 @@ function SkillsIsland({ isOpen, setIsOpen, onOpen }) {
     onOpen();
     setIsOpen(true);
   };
-  const openOnPointerEnter = () => {
+  const openOnPointerEnter = (event) => {
     if (!canHover()) return;
+    const pointerPosition = suppressPointerEnterRef.current;
+    if (pointerPosition) {
+      suppressPointerEnterRef.current = null;
+      if (
+        Math.abs(event.clientX - pointerPosition.x) <= 2 &&
+        Math.abs(event.clientY - pointerPosition.y) <= 2
+      ) {
+        return;
+      }
+    }
     openPanel();
   };
 
@@ -293,7 +308,7 @@ const withVideoMeta = (list) =>
     poster: `/images/${video.id}.webp`,
   }));
 
-const videos = withVideoMeta([
+const commissionVideos = withVideoMeta([
   { id: "commission-01", duration: "15 сек." },
   { id: "commission-02", duration: "15 сек." },
   { id: "commission-03", duration: "9 сек." },
@@ -301,6 +316,12 @@ const videos = withVideoMeta([
   { id: "commission-05", duration: "15 сек." },
   { id: "commission-06", duration: "43 сек." },
 ]);
+const commissionAiVideos = commissionVideos.filter(({ id }) =>
+  ["commission-04", "commission-06"].includes(id),
+);
+const videos = commissionVideos.filter(
+  ({ id }) => !["commission-04", "commission-06"].includes(id),
+);
 
 const freelanceVideos = withVideoMeta([
   { id: "freelance-01", duration: "33 сек." },
@@ -379,6 +400,7 @@ const projects = [
     name: "Избирательная комиссия Псковской области",
     category: "Проект",
     videos,
+    aiVideos: commissionAiVideos,
     design: {
       title: "Визуалы кампании",
       description: "Макеты для кампании «Твой первый голос».",
@@ -1292,6 +1314,8 @@ function App() {
   const [isSocialOpen, setIsSocialOpen] = useState(false);
   const tabsRef = useRef(null);
   const islandRef = useRef(null);
+  const pointerPositionRef = useRef(null);
+  const suppressSkillsPointerEnterRef = useRef(null);
   const project = projects.find((item) => item.id === selectedProjectId);
 
   // Единая точка выбора проекта: и клик, и стрелки на клавиатуре
@@ -1314,6 +1338,14 @@ function App() {
       <header
         className={`site-island${islandReady ? " is-ready" : ""}${isProjectsOpen ? " is-collapsed" : ""}${isSkillsOpen ? " is-skills-open" : ""}${isSocialOpen ? " is-social-open" : ""}`}
         ref={islandRef}
+        onPointerMove={(event) => {
+          if (event.pointerType === "mouse") {
+            pointerPositionRef.current = {
+              x: event.clientX,
+              y: event.clientY,
+            };
+          }
+        }}
         onPointerLeave={() => {
           if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
             setIsSkillsOpen(false);
@@ -1339,6 +1371,7 @@ function App() {
             isOpen={isSkillsOpen}
             setIsOpen={setIsSkillsOpen}
             onOpen={() => setIsSocialOpen(false)}
+            suppressPointerEnterRef={suppressSkillsPointerEnterRef}
           />
           <SocialPagesIsland
             isOpen={isSocialOpen}
@@ -1361,6 +1394,10 @@ function App() {
             aria-label="Вернуться к началу"
             onClick={(event) => {
               event.preventDefault();
+              suppressSkillsPointerEnterRef.current =
+                event.detail === 0
+                  ? pointerPositionRef.current
+                  : { x: event.clientX, y: event.clientY };
               setIsProjectsOpen(false);
               setIsSkillsOpen(false);
               setIsSocialOpen(false);
