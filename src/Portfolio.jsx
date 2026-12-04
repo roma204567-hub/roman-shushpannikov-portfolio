@@ -360,7 +360,6 @@ const projects = [
     tabName: "Reus Commerce",
     name: "Reus Commerce",
     category: "Работа в команде",
-    description: "AI-контент и сторителлинг для социальных сетей.",
     videos: [],
     design: {
       title: "TikTok-карусель",
@@ -379,7 +378,6 @@ const projects = [
     tabName: "Избирательная комиссия Псковской области",
     name: "Избирательная комиссия Псковской области",
     category: "Проект",
-    description: "Короткие видео и визуальные материалы кампании.",
     videos,
     design: {
       title: "Визуалы кампании",
@@ -392,7 +390,6 @@ const projects = [
     tabName: "Фриланс",
     name: "Фриланс",
     category: "Отдельные проекты",
-    description: "Индивидуальные проекты по видео, дизайну и веб-разработке.",
     videos: freelanceVideos,
     aiVideos: freelanceAiVideos,
     website: alieKateraWebsite,
@@ -1482,9 +1479,6 @@ function App() {
           >
             <div className="panel-body" key={project.id}>
               <div className="panel-head">
-                {mediaType !== "website" && (
-                  <p className="project-description">{project.description}</p>
-                )}
                 <div className="panel-aside">
                   {project.design.metrics && (
                     <div className="project-metrics">
@@ -1580,6 +1574,7 @@ function App() {
               <div
                 className="project-media"
                 id="project-media"
+                key={`${project.id}-${mediaType}`}
                 role={
                   project.videos.length || project.website
                     ? "tabpanel"
