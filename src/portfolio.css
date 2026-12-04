@@ -151,9 +151,9 @@ button { font: inherit; }
 }
 .site-island.is-social-closing {
   transition:
-    width 240ms var(--ease),
-    height 240ms var(--ease),
-    border-radius 300ms var(--ease),
+    width 240ms var(--ease) 180ms,
+    height 240ms var(--ease) 180ms,
+    border-radius 300ms var(--ease) 180ms,
     box-shadow 260ms ease,
     background-color 260ms ease,
     border-color 260ms ease;

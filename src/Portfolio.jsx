@@ -28,7 +28,7 @@ function CustomCursor() {
         y = targetY;
         hasPosition = true;
       } else {
-        const follow = reduceMotionQuery.matches ? 1 : 0.32;
+        const follow = reduceMotionQuery.matches ? 1 : 0.18;
         x += (targetX - x) * follow;
         y += (targetY - y) * follow;
       }
