@@ -190,12 +190,20 @@ const commissionImages = [
   },
 ];
 
-const thermaImages = [
-  {
-    src: "/images/therma.jpg",
-    alt: "Дизайн публикации с расписанием работы терм Наутико",
+const thermaAfterImage = {
+  src: "/images/therma.jpg",
+  alt: "Обновлённый макет расписания работы терм Наутико",
+};
+
+const thermaImages = [thermaAfterImage];
+
+const thermaBeforeAfter = {
+  before: {
+    src: "/images/therma-before.webp",
+    alt: "Исходный макет «Режим работы» для терм Наутико",
   },
-];
+  after: thermaAfterImage,
+};
 
 const alieKateraWebsite = {
   name: "Сайт «Алые катера»",
@@ -251,6 +259,7 @@ const projects = [
       title: "Термы Наутико",
       description: "Публикация с расписанием работы городского курорта.",
       images: thermaImages,
+      beforeAfter: thermaBeforeAfter,
     },
   },
 ];
@@ -715,8 +724,68 @@ function VideoProject({ project, videos = project.videos }) {
   );
 }
 
+function BeforeAfterComparison({ before, after }) {
+  const [position, setPosition] = useState(50);
+
+  return (
+    <div
+      className="before-after-comparison"
+      role="group"
+      aria-label="Сравнение макетов до и после"
+      style={{ "--comparison-position": `${position}%` }}
+    >
+      <img
+        className="before-after-comparison__image"
+        src={after.src}
+        alt={after.alt}
+        draggable={false}
+      />
+      <img
+        className="before-after-comparison__image before-after-comparison__before"
+        src={before.src}
+        alt={before.alt}
+        draggable={false}
+      />
+      <span className="before-after-comparison__label before-after-comparison__label--before">
+        До
+      </span>
+      <span className="before-after-comparison__label before-after-comparison__label--after">
+        После
+      </span>
+      <span className="before-after-comparison__divider" aria-hidden="true" />
+      <span className="before-after-comparison__handle" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path
+            d="M7 12h10M10 8l-4 4 4 4M14 8l4 4-4 4"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.8"
+          />
+        </svg>
+      </span>
+      <input
+        className="before-after-comparison__range"
+        type="range"
+        min="0"
+        max="100"
+        value={position}
+        aria-label="Положение границы сравнения"
+        aria-valuetext={`До: ${position}%, после: ${100 - position}%`}
+        onChange={(event) => setPosition(event.currentTarget.valueAsNumber)}
+      />
+    </div>
+  );
+}
+
 function ImageProject({ design }) {
-  const { title, images, isCarousel = false, carouselName } = design;
+  const {
+    title,
+    images,
+    isCarousel = false,
+    carouselName,
+    beforeAfter,
+  } = design;
   const [selectedImage, setSelectedImage] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const {
@@ -798,7 +867,9 @@ function ImageProject({ design }) {
               : title;
           const itemDescription = isCarousel
             ? `${images.length} слайдов`
-            : "Открыть";
+            : beforeAfter
+              ? "Сравнить до / после"
+              : "Открыть";
 
           return (
             <button
@@ -810,6 +881,8 @@ function ImageProject({ design }) {
               aria-label={
                 isCarousel
                   ? `Открыть ${carouselName}, ${images.length} слайдов`
+                  : beforeAfter
+                    ? `Сравнить макет «${title}» до и после`
                   : `Открыть изображение «${item.alt}»`
               }
               onClick={(event) => {
@@ -865,7 +938,11 @@ function ImageProject({ design }) {
             aria-modal={isLightboxOpen}
             aria-hidden={isLightboxClosing}
             inert={isLightboxClosing}
-            aria-label={`Просмотр изображений: ${title}`}
+            aria-label={
+              beforeAfter
+                ? `Сравнение до и после: ${title}`
+                : `Просмотр изображений: ${title}`
+            }
             onClick={(event) => {
               if (event.target === event.currentTarget)
                 closeLightbox();
@@ -903,13 +980,20 @@ function ImageProject({ design }) {
               </>
             )}
             <div className="lightbox-viewer">
-              <img
-                key={image.src}
-                src={image.src}
-                alt={image.alt}
-                onTouchStart={handleTouchStart}
-                onTouchEnd={handleTouchEnd}
-              />
+              {beforeAfter ? (
+                <BeforeAfterComparison
+                  before={beforeAfter.before}
+                  after={beforeAfter.after}
+                />
+              ) : (
+                <img
+                  key={image.src}
+                  src={image.src}
+                  alt={image.alt}
+                  onTouchStart={handleTouchStart}
+                  onTouchEnd={handleTouchEnd}
+                />
+              )}
             </div>
           </div>,
           document.body,

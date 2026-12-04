@@ -619,6 +619,63 @@ button { font: inherit; }
   width: auto; height: auto; max-width: 96vw; max-height: 94svh; object-fit: contain;
   animation: modal-content-in 0.36s var(--ease) both;
 }
+.before-after-comparison {
+  position: relative; width: min(94vw, 620px, calc(94svh * 5 / 7));
+  aspect-ratio: 5 / 7; overflow: hidden; background: var(--paper);
+  user-select: none;
+}
+.before-after-comparison__image {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; object-position: center; pointer-events: none;
+}
+.before-after-comparison__before {
+  clip-path: inset(0 calc(100% - var(--comparison-position)) 0 0);
+}
+.before-after-comparison__label {
+  position: absolute; z-index: 2; top: 12px; padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 20px;
+  background: rgba(21, 23, 21, 0.82); color: #fff;
+  font-size: 13px; font-weight: 600; line-height: 1.2; pointer-events: none;
+}
+.before-after-comparison__label--before { left: 12px; }
+.before-after-comparison__label--after { right: 12px; }
+.before-after-comparison__divider {
+  position: absolute; z-index: 1; inset: 0 auto 0 var(--comparison-position);
+  width: 2px; background: #fff; box-shadow: 0 0 0 1px rgba(21, 23, 21, 0.16);
+  transform: translateX(-50%); pointer-events: none;
+}
+.before-after-comparison__handle {
+  position: absolute; z-index: 2; top: 50%; left: var(--comparison-position);
+  display: grid; width: 48px; height: 48px; place-items: center;
+  border: 1px solid rgba(36, 39, 34, 0.16); border-radius: 50%;
+  background: var(--paper); color: var(--ink);
+  box-shadow: 0 5px 16px rgba(21, 23, 21, 0.24);
+  transform: translate(-50%, -50%); pointer-events: none;
+}
+.before-after-comparison__handle svg { width: 22px; height: 22px; }
+.before-after-comparison__range {
+  position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%;
+  margin: 0; appearance: none; background: transparent; cursor: ew-resize;
+  opacity: 0; touch-action: pan-y;
+}
+.before-after-comparison__range::-webkit-slider-runnable-track {
+  height: 100%; background: transparent;
+}
+.before-after-comparison__range::-webkit-slider-thumb {
+  width: 48px; height: 100%; margin-top: 0; appearance: none;
+  border: 0; background: transparent;
+}
+.before-after-comparison__range::-moz-range-track {
+  height: 100%; border: 0; background: transparent;
+}
+.before-after-comparison__range::-moz-range-thumb {
+  width: 48px; height: 100%; border: 0; border-radius: 0;
+  background: transparent;
+}
+.before-after-comparison:has(.before-after-comparison__range:focus-visible)
+  .before-after-comparison__handle {
+  outline: 2px solid #6f842e; outline-offset: 3px;
+}
 .video-lightbox-viewer {
   display: grid; width: min(100%, 1120px); max-height: 100%; place-items: center; gap: 12px;
   padding: 56px 24px 24px; animation: modal-content-in 0.36s var(--ease) both;
