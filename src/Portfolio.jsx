@@ -1,8 +1,106 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 const RESUME_URL = "/Roman_Shushpannikov_AI_Creator_CV.pdf";
 const RESUME_NAME = "Шушпанников_Роман_резюме.pdf";
+
+function CustomCursor() {
+  const cursorRef = useRef(null);
+
+  useEffect(() => {
+    const pointerQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const cursor = cursorRef.current;
+    const root = document.documentElement;
+    if (!pointerQuery.matches || !cursor) return undefined;
+
+    let frame = 0;
+    let hasPosition = false;
+    let x = 0;
+    let y = 0;
+    let targetX = 0;
+    let targetY = 0;
+
+    const moveCursor = () => {
+      frame = 0;
+      if (!hasPosition) {
+        x = targetX;
+        y = targetY;
+        hasPosition = true;
+      } else {
+        const follow = reduceMotionQuery.matches ? 1 : 0.32;
+        x += (targetX - x) * follow;
+        y += (targetY - y) * follow;
+      }
+
+      cursor.style.transform =
+        `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+
+      if (Math.hypot(targetX - x, targetY - y) > 0.35) {
+        frame = window.requestAnimationFrame(moveCursor);
+      }
+    };
+
+    const scheduleMove = () => {
+      if (!frame) frame = window.requestAnimationFrame(moveCursor);
+    };
+    const handlePointerMove = (event) => {
+      if (event.pointerType !== "mouse") return;
+
+      targetX = event.clientX;
+      targetY = event.clientY;
+      root.classList.add("has-custom-cursor");
+
+      const target = event.target instanceof Element ? event.target : null;
+      cursor.classList.toggle(
+        "is-interactive",
+        Boolean(target?.closest('a, button, [role="button"], [role="tab"], [role="link"]')),
+      );
+      cursor.classList.toggle(
+        "is-text",
+        Boolean(target?.closest('input:not([type="range"]), textarea, [contenteditable="true"]')),
+      );
+      scheduleMove();
+    };
+    const clearPointerState = () => {
+      root.classList.remove("has-custom-cursor");
+      cursor.classList.remove("is-interactive", "is-text", "is-pressed");
+    };
+    const handlePointerOut = (event) => {
+      if (!event.relatedTarget) clearPointerState();
+    };
+    const handlePointerDown = (event) => {
+      if (event.pointerType === "mouse") cursor.classList.add("is-pressed");
+    };
+    const handlePointerUp = () => cursor.classList.remove("is-pressed");
+    const handleBlur = () => clearPointerState();
+
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("pointerdown", handlePointerDown, { passive: true });
+    window.addEventListener("pointerup", handlePointerUp, { passive: true });
+    window.addEventListener("pointercancel", handlePointerUp);
+    window.addEventListener("blur", handleBlur);
+    document.addEventListener("pointerout", handlePointerOut);
+
+    return () => {
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("pointerup", handlePointerUp);
+      window.removeEventListener("pointercancel", handlePointerUp);
+      window.removeEventListener("blur", handleBlur);
+      document.removeEventListener("pointerout", handlePointerOut);
+      if (frame) window.cancelAnimationFrame(frame);
+      root.classList.remove("has-custom-cursor");
+    };
+  }, []);
+
+  return (
+    <span ref={cursorRef} className="custom-cursor" aria-hidden="true">
+      <span className="custom-cursor__ring" />
+      <span className="custom-cursor__dot" />
+    </span>
+  );
+}
 
 function DownloadIcon() {
   return (
@@ -186,12 +284,34 @@ function ExternalLinkIcon() {
 function SocialPagesIsland({ isOpen, setIsOpen, onOpen }) {
   const triggerRef = useRef(null);
   const panelRef = useRef(null);
+  const closeTimerRef = useRef(null);
   const canHover = () =>
     window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const cancelClose = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+  const scheduleClose = () => {
+    if (!canHover()) return;
+    cancelClose();
+    closeTimerRef.current = window.setTimeout(() => {
+      setIsOpen(false);
+      closeTimerRef.current = null;
+    }, 140);
+  };
   const openPanel = () => {
     onOpen();
     setIsOpen(true);
   };
+
+  useEffect(
+    () => () => {
+      cancelClose();
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -216,10 +336,13 @@ function SocialPagesIsland({ isOpen, setIsOpen, onOpen }) {
         aria-expanded={isOpen}
         aria-controls="social-pages-panel"
         onPointerEnter={() => {
+          cancelClose();
           if (canHover()) openPanel();
         }}
+        onPointerLeave={scheduleClose}
         onBlur={(event) => {
           if (!panelRef.current?.contains(event.relatedTarget)) {
+            cancelClose();
             setIsOpen(false);
           }
         }}
@@ -270,6 +393,8 @@ function SocialPagesIsland({ isOpen, setIsOpen, onOpen }) {
         aria-label="Личные страницы"
         aria-hidden={!isOpen}
         inert={!isOpen}
+        onPointerEnter={cancelClose}
+        onPointerLeave={scheduleClose}
       >
         <a
           className="social-link"
@@ -316,14 +441,9 @@ const commissionVideos = withVideoMeta([
   { id: "commission-05", duration: "15 сек." },
   { id: "commission-06", duration: "43 сек." },
 ]);
-const commissionAiVideos = commissionVideos.filter(({ id }) =>
-  ["commission-04", "commission-06"].includes(id),
-);
-const videos = commissionVideos.filter(
-  ({ id }) => !["commission-04", "commission-06"].includes(id),
-);
+const videos = commissionVideos;
 
-const freelanceVideos = withVideoMeta([
+const freelanceVideoCollection = withVideoMeta([
   { id: "freelance-01", duration: "33 сек." },
   { id: "freelance-02", duration: "26 сек." },
   { id: "freelance-03", duration: "28 сек." },
@@ -331,10 +451,19 @@ const freelanceVideos = withVideoMeta([
   { id: "freelance-05", duration: "15 сек." },
 ]);
 
-const freelanceAiVideos = withVideoMeta([
+const freelanceAiSourceVideos = withVideoMeta([
   { id: "freelance-ai-01", duration: "10 сек." },
   { id: "freelance-ai-02", duration: "15 сек." },
 ]);
+const freelanceAiVideos = [
+  ...freelanceAiSourceVideos,
+  ...freelanceVideoCollection.filter(({ id }) =>
+    ["freelance-04", "freelance-05"].includes(id),
+  ),
+];
+const freelanceVideos = freelanceVideoCollection.filter(
+  ({ id }) => !["freelance-04", "freelance-05"].includes(id),
+);
 
 const reusImages = Array.from({ length: 9 }, (_, index) => ({
   src: `/images/reus-0${index + 1}.jpg`,
@@ -400,7 +529,6 @@ const projects = [
     name: "Избирательная комиссия Псковской области",
     category: "Проект",
     videos,
-    aiVideos: commissionAiVideos,
     design: {
       title: "Визуалы кампании",
       description: "Макеты для кампании «Твой первый голос».",
@@ -887,6 +1015,13 @@ function VideoProject({ project, videos = project.videos }) {
 function BeforeAfterComparison({ before, after }) {
   const [position, setPosition] = useState(50);
 
+  const updatePositionFromPointer = (element, clientX) => {
+    const bounds = element.getBoundingClientRect();
+    if (!bounds.width) return;
+    const nextPosition = ((clientX - bounds.left) / bounds.width) * 100;
+    setPosition(Math.round(Math.max(0, Math.min(100, nextPosition))));
+  };
+
   return (
     <div
       className="before-after-comparison"
@@ -932,6 +1067,22 @@ function BeforeAfterComparison({ before, after }) {
         value={position}
         aria-label="Положение границы сравнения"
         aria-valuetext={`До: ${position}%, после: ${100 - position}%`}
+        onPointerDown={(event) => {
+          event.preventDefault();
+          event.currentTarget.focus({ preventScroll: true });
+          event.currentTarget.setPointerCapture(event.pointerId);
+          updatePositionFromPointer(event.currentTarget, event.clientX);
+        }}
+        onPointerMove={(event) => {
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            updatePositionFromPointer(event.currentTarget, event.clientX);
+          }
+        }}
+        onPointerUp={(event) => {
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          }
+        }}
         onChange={(event) => setPosition(event.currentTarget.valueAsNumber)}
       />
     </div>
@@ -1099,7 +1250,7 @@ function ImageProject({ design }) {
         createPortal(
           <div
             ref={viewerRef}
-            className={`image-lightbox${isLightboxClosing ? " is-closing" : ""}`}
+            className={`image-lightbox${images.length > 1 ? " has-navigation" : ""}${isLightboxClosing ? " is-closing" : ""}`}
             role="dialog"
             aria-modal={isLightboxOpen}
             aria-hidden={isLightboxClosing}
@@ -1312,11 +1463,21 @@ function App() {
   const [isProjectsOpen, setIsProjectsOpen] = useState(false);
   const [isSkillsOpen, setIsSkillsOpen] = useState(false);
   const [isSocialOpen, setIsSocialOpen] = useState(false);
+  const [isSocialClosing, setIsSocialClosing] = useState(false);
   const tabsRef = useRef(null);
   const islandRef = useRef(null);
   const pointerPositionRef = useRef(null);
   const suppressSkillsPointerEnterRef = useRef(null);
+  const isSocialOpenRef = useRef(false);
   const project = projects.find((item) => item.id === selectedProjectId);
+
+  const setSocialOpen = useCallback((nextIsOpen) => {
+    const wasOpen = isSocialOpenRef.current;
+    if (wasOpen === nextIsOpen) return;
+    isSocialOpenRef.current = nextIsOpen;
+    setIsSocialClosing(!nextIsOpen && wasOpen);
+    setIsSocialOpen(nextIsOpen);
+  }, []);
 
   // Единая точка выбора проекта: и клик, и стрелки на клавиатуре
   // (раньше стрелками менялся проект, но не менялся mediaType → пустая галерея).
@@ -1335,8 +1496,9 @@ function App() {
 
   return (
     <>
+      <CustomCursor />
       <header
-        className={`site-island${islandReady ? " is-ready" : ""}${isProjectsOpen ? " is-collapsed" : ""}${isSkillsOpen ? " is-skills-open" : ""}${isSocialOpen ? " is-social-open" : ""}`}
+        className={`site-island${islandReady ? " is-ready" : ""}${isProjectsOpen ? " is-collapsed" : ""}${isSkillsOpen ? " is-skills-open" : ""}${isSocialOpen ? " is-social-open" : ""}${isSocialClosing ? " is-social-closing" : ""}`}
         ref={islandRef}
         onPointerMove={(event) => {
           if (event.pointerType === "mouse") {
@@ -1349,7 +1511,16 @@ function App() {
         onPointerLeave={() => {
           if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
             setIsSkillsOpen(false);
-            setIsSocialOpen(false);
+            setSocialOpen(false);
+          }
+        }}
+        onTransitionEnd={(event) => {
+          if (
+            event.target === event.currentTarget &&
+            event.propertyName === "height" &&
+            isSocialClosing
+          ) {
+            setIsSocialClosing(false);
           }
         }}
       >
@@ -1361,7 +1532,7 @@ function App() {
               event.preventDefault();
               setIsProjectsOpen(false);
               setIsSkillsOpen(false);
-              setIsSocialOpen(false);
+              setSocialOpen(false);
             }}
           >
             <span className="island-name-full">Роман Шушпанников</span>
@@ -1370,18 +1541,19 @@ function App() {
           <SkillsIsland
             isOpen={isSkillsOpen}
             setIsOpen={setIsSkillsOpen}
-            onOpen={() => setIsSocialOpen(false)}
+            onOpen={() => setSocialOpen(false)}
             suppressPointerEnterRef={suppressSkillsPointerEnterRef}
           />
           <SocialPagesIsland
             isOpen={isSocialOpen}
-            setIsOpen={setIsSocialOpen}
+            setIsOpen={setSocialOpen}
             onOpen={() => setIsSkillsOpen(false)}
           />
           <a
             className="island-cv"
             href={RESUME_URL}
             download={RESUME_NAME}
+            onPointerEnter={() => setSocialOpen(false)}
           >
             Резюме
             <DownloadIcon />
@@ -1400,7 +1572,7 @@ function App() {
                   : { x: event.clientX, y: event.clientY };
               setIsProjectsOpen(false);
               setIsSkillsOpen(false);
-              setIsSocialOpen(false);
+              setSocialOpen(false);
             }}
           >
             Наверх
@@ -1441,7 +1613,7 @@ function App() {
               onClick={(event) => {
                 event.preventDefault();
                 setIsSkillsOpen(false);
-                setIsSocialOpen(false);
+                setSocialOpen(false);
                 setIsProjectsOpen(true);
               }}
             >

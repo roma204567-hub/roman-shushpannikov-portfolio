@@ -35,12 +35,41 @@
 html, body, #root { height: 100%; overflow: hidden; }
 body { min-width: 320px; margin: 0; background: var(--paper); }
 @media (hover: hover) and (pointer: fine) {
-  body, body * { cursor: url("/images/brand-cursor.svg") 8 4, auto !important; }
-  a, button, [role="button"], [role="tab"], [role="link"] {
-    cursor: url("/images/brand-cursor.svg") 8 4, pointer !important;
-  }
-  input:not([type="range"]), textarea, [contenteditable="true"] { cursor: text !important; }
-  input[type="range"] { cursor: ew-resize !important; }
+  html.has-custom-cursor body,
+  html.has-custom-cursor body * { cursor: none !important; }
+  html.has-custom-cursor body input:not([type="range"]),
+  html.has-custom-cursor body textarea,
+  html.has-custom-cursor body [contenteditable="true"] { cursor: text !important; }
+}
+.custom-cursor {
+  position: fixed; z-index: 1000; top: 0; left: 0; width: 32px; height: 32px;
+  pointer-events: none; opacity: 0; visibility: hidden;
+  transform: translate3d(-100px, -100px, 0); transition: opacity 140ms ease;
+}
+html.has-custom-cursor .custom-cursor { opacity: 1; visibility: visible; }
+html.has-custom-cursor .custom-cursor.is-text { opacity: 0; }
+.custom-cursor__ring {
+  position: absolute; inset: 0; border: 1px solid rgba(36, 39, 34, 0.7);
+  border-radius: 50%; background: rgba(211, 239, 130, 0.22);
+  box-shadow: 0 2px 8px rgba(36, 39, 34, 0.12);
+  transform: scale(0.72);
+  transition:
+    transform 160ms var(--ease),
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+.custom-cursor__dot {
+  position: absolute; top: 50%; left: 50%; width: 4px; height: 4px;
+  border-radius: 50%; background: var(--ink); transform: translate(-50%, -50%);
+}
+.custom-cursor.is-interactive .custom-cursor__ring {
+  transform: scale(1.05); border-color: var(--ink); background: rgba(211, 239, 130, 0.72);
+}
+.custom-cursor.is-pressed .custom-cursor__ring { transform: scale(0.82); }
+@media (prefers-reduced-motion: reduce) {
+  .custom-cursor { transition: none; }
+  .custom-cursor__ring { transition: none; transform: scale(0.88); }
+  .custom-cursor.is-interactive .custom-cursor__ring { transform: scale(0.88); }
 }
 a { color: inherit; text-decoration: none; }
 img, video { display: block; width: 100%; }
@@ -112,6 +141,22 @@ button { font: inherit; }
   border-color: rgba(111, 132, 46, 0.22);
   background: var(--skl-surface);
   box-shadow: var(--skl-shadow);
+  transition:
+    width 240ms var(--ease),
+    height 240ms var(--ease),
+    border-radius 300ms var(--ease),
+    box-shadow 260ms ease,
+    background-color 260ms ease,
+    border-color 260ms ease;
+}
+.site-island.is-social-closing {
+  transition:
+    width 240ms var(--ease),
+    height 240ms var(--ease),
+    border-radius 300ms var(--ease),
+    box-shadow 260ms ease,
+    background-color 260ms ease,
+    border-color 260ms ease;
 }
 
 .island-full, .island-mini {
@@ -608,9 +653,11 @@ button { font: inherit; }
 
 /* ---------- lightbox ---------- */
 .image-lightbox {
-  position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; padding: 0;
+  position: fixed; z-index: 40; inset: 0; display: grid;
+  grid-template-rows: minmax(0, 1fr); place-items: center; padding: 72px 16px 32px;
   background: var(--paper); color: var(--ink); animation: lightbox-in 0.28s var(--ease) both;
 }
+.image-lightbox.has-navigation { padding-inline: 64px; }
 .image-lightbox.is-closing { animation: lightbox-out 180ms ease-in both; }
 .lightbox-close {
   position: fixed; z-index: 1; top: max(14px, env(safe-area-inset-top));
@@ -619,14 +666,19 @@ button { font: inherit; }
   color: inherit; cursor: pointer; font: inherit; font-size: 14px;
   transition: background 0.2s, transform 0.2s;
 }
-.lightbox-viewer { display: grid; width: 100%; height: 100%; min-height: 0; place-items: center; }
-.lightbox-viewer img {
-  width: auto; height: auto; max-width: 96vw; max-height: 94svh; object-fit: contain;
+.lightbox-viewer {
+  display: grid; width: 100%; height: 100%; min-width: 0; min-height: 0;
+  max-width: 100%; max-height: 100%; place-items: center;
+}
+.lightbox-viewer > img {
+  width: auto; height: auto; max-width: 100%; max-height: calc(100svh - 104px);
+  object-fit: contain;
   animation: modal-content-in 0.36s var(--ease) both;
 }
 .before-after-comparison {
-  position: relative; width: min(94vw, 620px, calc(94svh * 5 / 7));
-  aspect-ratio: 5 / 7; overflow: hidden; background: var(--paper);
+  position: relative; width: min(100%, 620px, calc((100svh - 104px) * 5 / 7));
+  max-width: 100%; max-height: 100%; aspect-ratio: 5 / 7;
+  overflow: hidden; background: var(--paper);
   user-select: none;
 }
 .before-after-comparison__image {
@@ -667,14 +719,14 @@ button { font: inherit; }
   height: 48px; background: transparent;
 }
 .before-after-comparison__range::-webkit-slider-thumb {
-  width: 48px; height: 48px; margin-top: 0; appearance: none;
+  width: 1px; height: 48px; margin-top: 0; appearance: none;
   border: 0; background: transparent;
 }
 .before-after-comparison__range::-moz-range-track {
   height: 48px; border: 0; background: transparent;
 }
 .before-after-comparison__range::-moz-range-thumb {
-  width: 48px; height: 48px; border: 0; border-radius: 0;
+  width: 1px; height: 48px; border: 0; border-radius: 0;
   background: transparent;
 }
 .before-after-comparison:has(.before-after-comparison__range:focus-visible)
@@ -690,7 +742,7 @@ button { font: inherit; }
   border-radius: 8px; background: #151715; object-fit: contain;
 }
 .video-lightbox-viewer p { color: var(--muted); font-size: 14px; }
-.image-lightbox.is-closing .lightbox-viewer img,
+.image-lightbox.is-closing .lightbox-viewer > img,
 .image-lightbox.is-closing .video-lightbox-viewer,
 .image-lightbox.is-closing .website-viewer {
   animation: modal-content-out 150ms ease-in both;
@@ -858,6 +910,8 @@ button { font: inherit; }
   .lightbox-previous { left: 10px; }
   .lightbox-next { right: 10px; }
   .lightbox-navigation { width: 44px; height: 44px; }
+  .image-lightbox { padding: 64px 12px 24px; }
+  .image-lightbox.has-navigation { padding-inline: 56px; }
   .video-lightbox-viewer { gap: 8px; padding: 64px 10px 18px; }
   .video-lightbox-viewer video { max-width: 96vw; max-height: 72svh; }
 }
@@ -959,6 +1013,7 @@ button { font: inherit; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important; animation-delay: 0s !important;
     animation-iteration-count: 1 !important; transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
   .hero h1 .line > span { clip-path: none; transform: none; }
   [data-reveal] { opacity: 1; transform: none; }
