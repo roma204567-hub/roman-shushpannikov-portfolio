@@ -48,16 +48,20 @@ const skillGroups = [
   { title: "Веб", tools: ["Craftum"] },
 ];
 
-function SkillsIsland({ isOpen, setIsOpen }) {
+function SkillsIsland({ isOpen, setIsOpen, onOpen }) {
   const triggerRef = useRef(null);
   const panelRef = useRef(null);
   const skipFocusOpenRef = useRef(false);
 
   const canHover = () =>
     window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const openPanel = () => {
+    onOpen();
+    setIsOpen(true);
+  };
   const openOnPointerEnter = () => {
     if (!canHover()) return;
-    setIsOpen(true);
+    openPanel();
   };
 
   useEffect(() => {
@@ -92,7 +96,7 @@ function SkillsIsland({ isOpen, setIsOpen }) {
             skipFocusOpenRef.current = false;
             return;
           }
-          if (event.target.matches(":focus-visible")) setIsOpen(true);
+          if (event.target.matches(":focus-visible")) openPanel();
         }}
         onBlur={(event) => {
           const pointerWithinPanel = panelRef.current?.matches(":hover");
@@ -105,10 +109,11 @@ function SkillsIsland({ isOpen, setIsOpen }) {
         }}
         onClick={(event) => {
           if (canHover() && event.detail !== 0) {
-            setIsOpen(true);
+            openPanel();
             return;
           }
-          setIsOpen((open) => !open);
+          if (isOpen) setIsOpen(false);
+          else openPanel();
         }}
       >
         Навыки
@@ -140,6 +145,142 @@ function SkillsIsland({ isOpen, setIsOpen }) {
           ))}
         </div>
       </div>
+    </>
+  );
+}
+
+function ExternalLinkIcon() {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 4h4v4M16 4l-7 7" />
+      <path d="M14 11v5H4V6h5" />
+    </svg>
+  );
+}
+
+function SocialPagesIsland({ isOpen, setIsOpen, onOpen }) {
+  const triggerRef = useRef(null);
+  const panelRef = useRef(null);
+  const canHover = () =>
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const openPanel = () => {
+    onOpen();
+    setIsOpen(true);
+  };
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, setIsOpen]);
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        className="social-trigger"
+        type="button"
+        aria-label="Личные страницы"
+        aria-expanded={isOpen}
+        aria-controls="social-pages-panel"
+        onPointerEnter={() => {
+          if (canHover()) openPanel();
+        }}
+        onBlur={(event) => {
+          if (!panelRef.current?.contains(event.relatedTarget)) {
+            setIsOpen(false);
+          }
+        }}
+        onClick={(event) => {
+          if (canHover() && event.detail !== 0) {
+            openPanel();
+            return;
+          }
+          if (isOpen) setIsOpen(false);
+          else openPanel();
+        }}
+      >
+        <svg
+          className="social-trigger__icon"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="4" cy="5" r="1" />
+          <circle cx="4" cy="10" r="1" />
+          <circle cx="4" cy="15" r="1" />
+          <path d="M8 5h8M8 10h8M8 15h8" />
+        </svg>
+        <span className="social-trigger__label">Соцсети</span>
+        <svg
+          className="social-trigger__chevron"
+          viewBox="0 0 16 16"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="m4 6 4 4 4-4"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.6"
+          />
+        </svg>
+      </button>
+      <nav
+        ref={panelRef}
+        id="social-pages-panel"
+        className="social-panel"
+        aria-label="Личные страницы"
+        aria-hidden={!isOpen}
+        inert={!isOpen}
+      >
+        <a
+          className="social-link"
+          href="https://t.me/roma_shusha"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Telegram <ExternalLinkIcon />
+        </a>
+        <a
+          className="social-link"
+          href="https://vk.ru/roma_shusha"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          ВКонтакте <ExternalLinkIcon />
+        </a>
+        <a
+          className="social-link"
+          href="https://max.ru/u/f9LHodD0cOKalVTnLoKjYPe86oVLtvx_xQ64V6ZE4rwa-bBh9uKrl9GtHtM"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          MAX <ExternalLinkIcon />
+        </a>
+      </nav>
     </>
   );
 }
@@ -842,6 +983,12 @@ function ImageProject({ design }) {
         closeLightbox();
         return;
       }
+      if (
+        event.target instanceof HTMLInputElement &&
+        event.target.type === "range"
+      ) {
+        return;
+      }
       if (event.key === "ArrowLeft") selectImage(-1);
       if (event.key === "ArrowRight") selectImage(1);
     };
@@ -1145,6 +1292,7 @@ function App() {
   const [mediaType, setMediaType] = useState("video");
   const [isProjectsOpen, setIsProjectsOpen] = useState(false);
   const [isSkillsOpen, setIsSkillsOpen] = useState(false);
+  const [isSocialOpen, setIsSocialOpen] = useState(false);
   const tabsRef = useRef(null);
   const islandRef = useRef(null);
   const project = projects.find((item) => item.id === selectedProjectId);
@@ -1167,11 +1315,12 @@ function App() {
   return (
     <>
       <header
-        className={`site-island${islandReady ? " is-ready" : ""}${isProjectsOpen ? " is-collapsed" : ""}${isSkillsOpen ? " is-skills-open" : ""}`}
+        className={`site-island${islandReady ? " is-ready" : ""}${isProjectsOpen ? " is-collapsed" : ""}${isSkillsOpen ? " is-skills-open" : ""}${isSocialOpen ? " is-social-open" : ""}`}
         ref={islandRef}
         onPointerLeave={() => {
           if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
             setIsSkillsOpen(false);
+            setIsSocialOpen(false);
           }
         }}
       >
@@ -1183,11 +1332,22 @@ function App() {
               event.preventDefault();
               setIsProjectsOpen(false);
               setIsSkillsOpen(false);
+              setIsSocialOpen(false);
             }}
           >
-            Роман Шушпанников
+            <span className="island-name-full">Роман Шушпанников</span>
+            <span className="island-name-short">Роман</span>
           </a>
-          <SkillsIsland isOpen={isSkillsOpen} setIsOpen={setIsSkillsOpen} />
+          <SkillsIsland
+            isOpen={isSkillsOpen}
+            setIsOpen={setIsSkillsOpen}
+            onOpen={() => setIsSocialOpen(false)}
+          />
+          <SocialPagesIsland
+            isOpen={isSocialOpen}
+            setIsOpen={setIsSocialOpen}
+            onOpen={() => setIsSkillsOpen(false)}
+          />
           <a
             className="island-cv"
             href={RESUME_URL}
@@ -1206,6 +1366,7 @@ function App() {
               event.preventDefault();
               setIsProjectsOpen(false);
               setIsSkillsOpen(false);
+              setIsSocialOpen(false);
             }}
           >
             Наверх
@@ -1236,7 +1397,7 @@ function App() {
                 <span>Шушпанников</span>
               </span>
             </h1>
-            <p className="hero-role">AI-креатор</p>
+            <p className="hero-role">Контент-креатор</p>
             <a
               className="hero-portfolio-link"
               href="#projects"
@@ -1246,6 +1407,7 @@ function App() {
               onClick={(event) => {
                 event.preventDefault();
                 setIsSkillsOpen(false);
+                setIsSocialOpen(false);
                 setIsProjectsOpen(true);
               }}
             >
