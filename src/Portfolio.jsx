@@ -169,6 +169,11 @@ const freelanceVideos = withVideoMeta([
   { id: "freelance-05", duration: "15 сек." },
 ]);
 
+const freelanceAiVideos = withVideoMeta([
+  { id: "freelance-ai-01", duration: "10 сек." },
+  { id: "freelance-ai-02", duration: "15 сек." },
+]);
+
 const reusImages = Array.from({ length: 9 }, (_, index) => ({
   src: `/images/reus-0${index + 1}.jpg`,
   alt: `Слайд ${index + 1} карусели для Reus`,
@@ -240,6 +245,7 @@ const projects = [
     category: "Отдельные проекты",
     description: "Индивидуальные проекты по видео, дизайну и веб-разработке.",
     videos: freelanceVideos,
+    aiVideos: freelanceAiVideos,
     website: alieKateraWebsite,
     design: {
       title: "Термы Наутико",
@@ -544,7 +550,7 @@ function useExitPresence(isOpen) {
   };
 }
 
-function VideoProject({ project }) {
+function VideoProject({ project, videos = project.videos }) {
   const [selectedVideo, setSelectedVideo] = useState(0);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
   const {
@@ -553,7 +559,7 @@ function VideoProject({ project }) {
   } = useExitPresence(isViewerOpen);
   const viewerRef = useRef(null);
   const openerRef = useRef(null);
-  const projectVideos = project.videos;
+  const projectVideos = videos;
   const video = projectVideos[selectedVideo];
 
   const closeViewer = () => {
@@ -1265,6 +1271,26 @@ function App() {
                       >
                         Видео <span>{project.videos.length}</span>
                       </button>
+                      {project.aiVideos?.length > 0 && (
+                        <button
+                          id="ai-video-tab"
+                          type="button"
+                          role="tab"
+                          aria-label="Помогает ИИ"
+                          aria-selected={mediaType === "ai-video"}
+                          aria-controls="project-media"
+                          data-value="ai-video"
+                          tabIndex={mediaType === "ai-video" ? 0 : -1}
+                          onKeyDown={(event) =>
+                            handleTabKeyDown(event, false, setMediaType)
+                          }
+                          onClick={() => setMediaType("ai-video")}
+                        >
+                          <span className="media-tab-label-full">Помогает ИИ</span>
+                          <span className="media-tab-label-short">ИИ</span>
+                          <span>{project.aiVideos.length}</span>
+                        </button>
+                      )}
                       <button
                         id="design-tab"
                         type="button"
@@ -1319,8 +1345,17 @@ function App() {
                     : undefined
                 }
               >
-                {mediaType === "video" && project.videos.length ? (
-                  <VideoProject key={`${project.id}-video`} project={project} />
+                {(mediaType === "video" && project.videos.length) ||
+                (mediaType === "ai-video" && project.aiVideos?.length) ? (
+                  <VideoProject
+                    key={`${project.id}-${mediaType}`}
+                    project={project}
+                    videos={
+                      mediaType === "ai-video"
+                        ? project.aiVideos
+                        : project.videos
+                    }
+                  />
                 ) : mediaType === "website" && project.website ? (
                   <WebsiteProject
                     key={`${project.id}-website`}
